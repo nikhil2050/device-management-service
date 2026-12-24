@@ -40,6 +40,19 @@ mvn clean package
 mvn spring-boot:run
 ```
 
+## Run with Docker
+
+Build & start the API together with PostgreSQL:
+```bash
+docker compose up --build -d
+```
+
+Check logs and health:
+```bash
+docker compose logs -f app
+curl http://localhost:8080/swagger-ui.html
+```
+
 
 ## API Endpoints
 
