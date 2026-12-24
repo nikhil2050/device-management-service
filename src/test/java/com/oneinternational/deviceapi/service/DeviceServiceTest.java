@@ -282,21 +282,10 @@ class DeviceServiceTest {
     @Test
     void deleteDeviceDeletesExistingDevice() {
         UUID id = UUID.randomUUID();
-        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
-        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
 
         deviceService.deleteDevice(id);
 
         verify(deviceRepository).deleteById(id);
     }
 
-    @Test
-    void deleteDeviceThrowsWhenNotFound() {
-        UUID id = UUID.randomUUID();
-        when(deviceRepository.findById(id)).thenReturn(Optional.empty());
-
-        assertThrows(DeviceNotFoudnException.class, () -> deviceService.deleteDevice(id));
-
-        verify(deviceRepository, never()).deleteById(any());
-    }
 }

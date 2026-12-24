@@ -43,6 +43,9 @@ mvn spring-boot:run
 
 ## API Endpoints
 
+Swagger UI URL: http://localhost:8080/swagger-ui.html
+Raw spec URL: http://localhost:8080/v3/api-docs
+
 Base path: `/v1/api/devices`
 
 | Method | Path | Description | Success |
