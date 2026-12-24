@@ -1,8 +1,10 @@
 package com.oneinternational.deviceapi.controller;
 
 import com.oneinternational.deviceapi.domain.Device;
+import com.oneinternational.deviceapi.domain.DeviceState;
 import com.oneinternational.deviceapi.dto.DeviceRequest;
 import com.oneinternational.deviceapi.dto.DeviceResponse;
+import com.oneinternational.deviceapi.exception.DeviceNotFoudnException;
 import com.oneinternational.deviceapi.repository.DeviceRepository;
 import com.oneinternational.deviceapi.service.DeviceService;
 import jakarta.validation.Valid;
