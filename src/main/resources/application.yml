@@ -7,8 +7,8 @@ spring:
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/oneinternational}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:}
+    username: ${DB_USERNAME:oneinternational}
+    password: ${DB_PASSWORD:oneinternational}
 
   jpa:
     hibernate:

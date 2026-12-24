@@ -77,6 +77,14 @@ AVAILABLE, IN_USE, INACTIVE`
 1. If multiple fields for a device is updated along with state change from "IN_USE" to "AVAILABLE" or "INACTIVE", then ONLY the device status will be updated initially.
 2. On executing this same cUrl request again, device status in DB is "AVAILABLE" or "INACTIVE". Now, the other fields will be updated.
 
+FUTURESCOPE:
+1. Currently DeviceRequest has not much validation - like maximum length, device brand should be from a list of brands (Apple, Samsung, Google, etc.)
+2. Combined brand + state filtering is unimplemented and returns error. This can be implemented in future.
+3. Update behavior works differently based on the device state. This can be updated after clear undersatnding the requirement to have a more consistent behavior.
+4. Detailed exception handling and error messages can be improved for better user experience.
+5. Pagination and sorting can be added while fetching devices endpoint.
+6. 
+
 ### Example: 1. Create a device
 
 ```bash
