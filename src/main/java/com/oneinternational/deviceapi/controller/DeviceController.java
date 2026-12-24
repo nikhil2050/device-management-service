@@ -1,10 +1,8 @@
 package com.oneinternational.deviceapi.controller;
 
 import com.oneinternational.deviceapi.domain.Device;
-import com.oneinternational.deviceapi.domain.DeviceState;
 import com.oneinternational.deviceapi.dto.DeviceRequest;
 import com.oneinternational.deviceapi.dto.DeviceResponse;
-import com.oneinternational.deviceapi.exception.DeviceNotFoudnException;
 import com.oneinternational.deviceapi.repository.DeviceRepository;
 import com.oneinternational.deviceapi.service.DeviceService;
 import jakarta.validation.Valid;
@@ -47,7 +45,19 @@ public class DeviceController {
                 .body(DeviceResponse.fromDeviceEntity(savedDevice));
     }
 
-    // TODO: 2. Fully and/or partially update an existing device.
+    /**
+     * 2. Fully and/or partially update an existing device.
+     *
+     * @param id the unique identifier of the device
+     * @return the device response
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<DeviceResponse> updateDevice(
+            @PathVariable UUID id, @Valid @RequestBody DeviceRequest deviceRequest) {
+        Device updatedDevice = deviceService.updateDevice(id, deviceRequest);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(DeviceResponse.fromDeviceEntity(updatedDevice));
+    }
 
     /**
      * 3. Fetch a single device
@@ -83,7 +93,17 @@ public class DeviceController {
         return ResponseEntity.ok(deviceResponses);
     }
 
-    // TODO: 6. Delete single device
+    /**
+     * 7. Delete a single device
+     *
+     * @param id the UUID of the device
+     * @return a response indicating the deletion status
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity deleteDevice(@PathVariable UUID id) {
+        deviceService.deleteDevice(id);
+        return ResponseEntity.noContent().build();
+    }
 
 
 

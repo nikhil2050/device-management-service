@@ -3,6 +3,7 @@ package com.oneinternational.deviceapi.service;
 import com.oneinternational.deviceapi.domain.Device;
 import com.oneinternational.deviceapi.domain.DeviceState;
 import com.oneinternational.deviceapi.dto.DeviceRequest;
+import com.oneinternational.deviceapi.exception.DeviceInUseException;
 import com.oneinternational.deviceapi.exception.DeviceNotFoudnException;
 import com.oneinternational.deviceapi.repository.DeviceRepository;
 import org.junit.jupiter.api.Test;
@@ -196,5 +197,106 @@ class DeviceServiceTest {
         assertTrue(exception.getMessage().contains(
                 DeviceService.FETCHING_DEVICE_BY_BRAND_AND_STATE_IS_NOT_SUPPORTED_YET));
         verifyNoInteractions(deviceRepository);
+    }
+
+    @Test
+    void updateDeviceChangesStateFirstAndReturnsImmediately() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        Device result = deviceService.updateDevice(id, new DeviceRequest(GALAXY24, SAMSUNG, IN_USE));
+
+        assertEquals(DeviceState.IN_USE, result.getState());
+        assertEquals(PIXEL9, result.getName());
+        assertEquals(GOOGLE, result.getBrand());
+    }
+
+    @Test
+    void updateDeviceUpdatesNameAndBrandWhenStateIsUnchanged() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        Device result = deviceService.updateDevice(id,
+                new DeviceRequest(GALAXY24, SAMSUNG, AVAILABLE));
+
+        assertEquals(GALAXY24, result.getName());
+        assertEquals(SAMSUNG, result.getBrand());
+        assertEquals(DeviceState.AVAILABLE, result.getState());
+    }
+
+    @Test
+    void updateDeviceSupportsPartialNameUpdateWithoutState() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        Device result = deviceService.updateDevice(id, new DeviceRequest(GALAXY24, null, null));
+
+        assertEquals(GALAXY24, result.getName());
+        assertEquals(GOOGLE, result.getBrand());
+    }
+
+    @Test
+    void updateDeviceSupportsPartialBrandUpdateWithoutState() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        Device result = deviceService.updateDevice(id, new DeviceRequest(null, SAMSUNG, null));
+
+        assertEquals(PIXEL9, result.getName());
+        assertEquals(SAMSUNG, result.getBrand());
+    }
+
+    @Test
+    void updateDeviceRejectsNameChangeWhileInUse() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.IN_USE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        assertThrows(DeviceInUseException.class,
+                () -> deviceService.updateDevice(id, new DeviceRequest(GALAXY24, null, IN_USE)));
+    }
+
+    @Test
+    void updateDeviceRejectsInvalidState() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> deviceService.updateDevice(id, new DeviceRequest(PIXEL9, GOOGLE, INVALID_STATE)));
+    }
+
+    @Test
+    void updateDeviceThrowsWhenDeviceNotFound() {
+        UUID id = UUID.randomUUID();
+        when(deviceRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(DeviceNotFoudnException.class,
+                () -> deviceService.updateDevice(id, new DeviceRequest(PIXEL9, GOOGLE, AVAILABLE)));
+    }
+
+    @Test
+    void deleteDeviceDeletesExistingDevice() {
+        UUID id = UUID.randomUUID();
+        Device existing = new Device(PIXEL9, GOOGLE, DeviceState.AVAILABLE);
+        when(deviceRepository.findById(id)).thenReturn(Optional.of(existing));
+
+        deviceService.deleteDevice(id);
+
+        verify(deviceRepository).deleteById(id);
+    }
+
+    @Test
+    void deleteDeviceThrowsWhenNotFound() {
+        UUID id = UUID.randomUUID();
+        when(deviceRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(DeviceNotFoudnException.class, () -> deviceService.deleteDevice(id));
+
+        verify(deviceRepository, never()).deleteById(any());
     }
 }

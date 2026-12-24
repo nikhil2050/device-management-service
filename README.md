@@ -56,6 +56,11 @@ Base path: `/v1/api/devices`
 
 AVAILABLE, IN_USE, INACTIVE`
 
+
+## CONSIDERATIONS:
+1. If multiple fields for a device is updated along with state change from "IN_USE" to "AVAILABLE" or "INACTIVE", then ONLY the device status will be updated initially.
+2. On executing this same cUrl request again, device status in DB is "AVAILABLE" or "INACTIVE". Now, the other fields will be updated.
+
 ### Example: 1. Create a device
 
 ```bash
@@ -94,9 +99,28 @@ Response (400 Bad Request):
   "path": "/v1/api/devices"
 }
 ```
+### Example: 2. Create a device with invalid state
+
+```bash
+curl -X POST http://localhost:8080/v1/api/devices 
+  -H "Content-Type: application/json" 
+  -d '{"name": "Pixel 9", "brand": "Google", "state": "AVAILABLE"}'
+```
+
+Response (200 OK):
+
+```json
+{
+  "id": "6d5086c5-38f7-4282-893a-c901ca93d63d",
+  "name": "iPhone 11",
+  "brand": "Nokia1",
+  "state": "INACTIVE",
+  "creationTime": "2026-12-24T00:08:45.584396Z"
+}
+```
 
 
-### Example: 2. Fetch a device
+### Example: 3. Fetch a device
 
 ```bash
 curl http://localhost:8080/v1/api/devices/9f1c2b7e-5b3a-4f1e-9d6c-2a7b8c9d0e1f
@@ -133,7 +157,7 @@ Error responses 404 Not Found:
 
 ```
 
-### Example: 3. Fetch ALL device
+### Example: 4. Fetch ALL device
 
 ```bash
 curl http://localhost:8080/v1/api/devices
@@ -168,7 +192,7 @@ Responses 200 OK:
 ```
 
 
-### Example: 4. Fetch a device by brand
+### Example: 5. Fetch a device by brand
 
 ```bash
 curl http://localhost:8080/v1/api/devices?brand=Google
@@ -195,7 +219,7 @@ Responses 200 OK:
 ]
 ```
 
-### Example: 5. Fetch a device by state
+### Example: 6. Fetch a device by state
 
 ```bash
 curl http://localhost:8080/v1/api/devices?state=AVAILABLE
@@ -213,6 +237,20 @@ Responses 200 OK:
     "creationTime": "2026-12-23T10:30:40.927215Z"
   }
 ]
+```
+
+
+### Example: 7. Delet a device 
+
+```bash
+curl -X POST http://localhost:8080/v1/api/devices 
+  -H "Content-Type: application/json" 
+  -d '{"name": "Pixel 9", "brand": "Google", "state": "AVAILABLE"}'
+```
+
+Responses 204 No Content:
+
+```json
 ```
 
 

@@ -1,10 +1,7 @@
 package com.oneinternational.deviceapi.domain;
 
+import com.oneinternational.deviceapi.exception.DeviceInUseException;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Data;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -17,9 +14,6 @@ import java.util.UUID;
  */
 @Entity
 @Table(name="devices")
-//@Data
-//@NoArgsConstructor(access = AccessLevel.PROTECTED)
-//@RequiredArgsConstructor
 public class Device {
 
     @Id
@@ -67,5 +61,32 @@ public class Device {
 
     public Instant getCreationTime() {
         return creationTime;
+    }
+
+    /**
+     * No regular setter. Renames the device. Rejected while IN_USE, unless the name is unchanged.
+     */
+    public void changeName(String name, DeviceState oldState, DeviceState newState) {
+        if(state == DeviceState.IN_USE) {
+            throw new DeviceInUseException("Cannot change the name of a device that is currently IN_USE.");
+        }
+        if(name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Device name cannot be null or blank.");
+        }
+        this.name = name;
+    }
+
+    public void changeBrand(String brand, DeviceState oldState, DeviceState newState) {
+        if(newState == DeviceState.IN_USE) {
+            throw new DeviceInUseException("Cannot change the name of a device that is currently IN_USE.");
+        }
+        if(brand == null || brand.isBlank()) {
+            throw new IllegalArgumentException("Device name cannot be null or blank.");
+        }
+        this.brand = brand;
+    }
+
+    public void setState(DeviceState state) {
+        this.state = state;
     }
 }

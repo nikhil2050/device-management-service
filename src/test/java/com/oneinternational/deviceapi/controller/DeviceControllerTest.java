@@ -4,6 +4,7 @@ import com.oneinternational.deviceapi.constant.TestConstants;
 import com.oneinternational.deviceapi.domain.Device;
 import com.oneinternational.deviceapi.domain.DeviceState;
 import com.oneinternational.deviceapi.dto.DeviceRequest;
+import com.oneinternational.deviceapi.exception.DeviceInUseException;
 import com.oneinternational.deviceapi.exception.DeviceNotFoudnException;
 import com.oneinternational.deviceapi.exception.GlobalExceptionHandler;
 import com.oneinternational.deviceapi.service.DeviceService;
@@ -24,11 +25,12 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -108,6 +110,52 @@ class DeviceControllerTest {
 
         assertTrue(exception.getCause() instanceof RuntimeException);
     }
+
+
+    @Test
+    void updateDeviceReturnsUpdatedDevice() throws Exception {
+        Device updated = deviceWithId(TestConstants.GALAXY24, TestConstants.GOOGLE, DeviceState.AVAILABLE);
+        UUID id = UUID.randomUUID();
+        when(deviceService.updateDevice(id, new DeviceRequest(TestConstants.GALAXY24, TestConstants.GOOGLE, TestConstants.AVAILABLE)))
+                .thenReturn(updated);
+
+        mockMvc.perform(put("/v1/api/devices/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Galaxy S24\",\"brand\":\"Google\",\"state\":\"AVAILABLE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(updated.getId().toString()))
+                .andExpect(jsonPath("$.name").value(TestConstants.GALAXY24))
+                .andExpect(jsonPath("$.brand").value(TestConstants.GOOGLE))
+                .andExpect(jsonPath("$.state").value(TestConstants.AVAILABLE));
+    }
+
+    @Test
+    void updateDeviceReturnsNotFoundWhenMissing() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(deviceService.updateDevice(eq(id), any(DeviceRequest.class)))
+                .thenThrow(new DeviceNotFoudnException(id));
+
+        mockMvc.perform(put("/v1/api/devices/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pixel 9\",\"brand\":\"Google\",\"state\":\"AVAILABLE\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Device not found"));
+    }
+
+    @Test
+    void updateDeviceReturnsConflictWhenDeviceInUse() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(deviceService.updateDevice(eq(id), any(DeviceRequest.class)))
+                .thenThrow(new DeviceInUseException("Cannot change the name of a device that is currently IN_USE."));
+
+        mockMvc.perform(put("/v1/api/devices/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pixel 10\",\"brand\":\"Google\",\"state\":\"IN_USE\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Device in use"))
+                .andExpect(jsonPath("$.detail").value("Cannot change the name of a device that is currently IN_USE."));
+    }
+
 
     @Test
     void getDeviceReturnsFoundDevice() throws Exception {
@@ -214,5 +262,26 @@ class DeviceControllerTest {
                 .andExpect(jsonPath("$[0].state").value("AVAILABLE"));
 
         verify(deviceService).getDevices("Google", "AVAILABLE");
+    }
+
+    @Test
+    void deleteDeviceReturnsNoContent() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(delete("/v1/api/devices/{id}", id))
+                .andExpect(status().isNoContent());
+
+        verify(deviceService).deleteDevice(id);
+    }
+
+    @Test
+    void deleteDeviceReturnsNotFoundWhenMissing() throws Exception {
+        UUID id = UUID.randomUUID();
+        doThrow(new DeviceNotFoudnException(id))
+                .when(deviceService).deleteDevice(id);
+
+        mockMvc.perform(delete("/v1/api/devices/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Device not found"));
     }
 }

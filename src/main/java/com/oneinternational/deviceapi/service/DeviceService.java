@@ -6,6 +6,7 @@ import com.oneinternational.deviceapi.dto.DeviceRequest;
 import com.oneinternational.deviceapi.exception.DeviceNotFoudnException;
 import com.oneinternational.deviceapi.repository.DeviceRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -45,6 +46,49 @@ public class DeviceService {
         }
     }
 
+    /**
+     * Service method to - Fetch a device by its ID.
+     * Update only if thenew fields are passed in the request.
+     *
+     * ## CONSIDERATIONS:
+     * 1. If multiple fields for a device is updated along with state change
+     *      from "IN_USE" to "AVAILABLE" or "INACTIVE", then ONLY the device status will be updated initially.
+     * 2. On executing this same cUrl request again, device status in DB is "AVAILABLE" or "INACTIVE".
+     *      Now, the other fields will be updated.
+     *
+     * @param id the unique identifier of the device
+     * @return the device entity
+     * @throws DeviceNotFoudnException if the device with the given ID does not exist
+     */
+    @Transactional
+    public Device updateDevice(UUID id, DeviceRequest deviceRequest) {
+        Device existingDevice = getDeviceById(id);
+
+        DeviceState requestedState = null;
+        if (deviceRequest.state() != null && !deviceRequest.state().isBlank()) {
+            requestedState = DeviceState.valueOf(deviceRequest.state());
+        }
+
+        if (requestedState != null && !requestedState.equals(existingDevice.getState())) {
+            existingDevice.setState(requestedState);
+            return existingDevice;
+        }
+
+        DeviceState effectiveNewState = requestedState != null ? requestedState : existingDevice.getState();
+
+        if (deviceRequest.name() != null && !deviceRequest.name().isBlank()
+                && !deviceRequest.name().equals(existingDevice.getName())) {
+            existingDevice.changeName(deviceRequest.name(), existingDevice.getState(), effectiveNewState);
+        }
+
+        if (deviceRequest.brand() != null && !deviceRequest.brand().isBlank()
+                && !deviceRequest.brand().equals(existingDevice.getBrand())) {
+            existingDevice.changeBrand(deviceRequest.brand(), existingDevice.getState(), effectiveNewState);
+        }
+
+        return existingDevice;
+    }
+
     public Device getDeviceById(UUID id) {
         return deviceRepository.findById(id).orElseThrow(() -> new DeviceNotFoudnException(id));
     }
@@ -73,6 +117,16 @@ public class DeviceService {
         } else {
             return deviceRepository.findAll();
         }
+    }
+
+    /**
+     * Delete a device by its ID.
+     *
+     * @param id the UUID of the device to be deleted
+     * @throws DeviceNotFoudnException if the device with the given ID does not exist
+     */
+    public void deleteDevice(UUID id) {
+        deviceRepository.deleteById(id);
     }
 
 
