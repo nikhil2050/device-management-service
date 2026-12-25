@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: device-db
+    environment:
+      POSTGRES_DB: oneinternational
+      POSTGRES_USER: oneinternational
+      POSTGRES_PASSWORD: oneinternational
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oneinternational -d oneinternational"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: device-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/oneinternational
+      DB_USERNAME: oneinternational
+      DB_PASSWORD: oneinternational
+      PORT: 8080
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  postgres_data:
